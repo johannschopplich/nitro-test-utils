@@ -37,7 +37,7 @@ export function createTempDir(files: FileMap = {}): string {
 }
 
 export function createTempApp(files: FileMap): string {
-  return createTempDir({ 'nitro.config.ts': 'export default { serverDir: \'.\' }', ...files })
+  return createTempDir({ 'nitro.config.ts': "export default { serverDir: '.' }", ...files })
 }
 
 /**
@@ -66,12 +66,14 @@ export async function runVitest(fixtureDir: string): Promise<VitestRun> {
     },
   )
   const { testResults } = JSON.parse(fs.readFileSync(reportPath, 'utf8')) as {
-    testResults: { assertionResults: { title: string, status: string }[] }[]
+    testResults: { assertionResults: { title: string; status: string }[] }[]
   }
 
   return {
     statusByTitle: Object.fromEntries(
-      testResults.flatMap(result => result.assertionResults).map(result => [result.title, result.status]),
+      testResults
+        .flatMap((result) => result.assertionResults)
+        .map((result) => [result.title, result.status]),
     ),
     stderr,
   }

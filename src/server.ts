@@ -44,21 +44,22 @@ export async function startServer(): Promise<NitroTestContext> {
     // A failed build fires `dev:error` instead of `dev:reload`.
     const ready = new Promise<void>((resolve, reject) => {
       ctx.nitro.hooks.hookOnce('dev:reload', () => resolve())
-      ctx.nitro.hooks.hookOnce('dev:error', error => reject(error))
+      ctx.nitro.hooks.hookOnce('dev:error', (error) => reject(error))
     })
     await build(ctx.nitro)
     await ready
 
     fetch = ctx.nitro.fetch.bind(ctx.nitro)
-  }
-  else {
+  } else {
     const { rootDir } = ctx.options
     const { wranglerBin } = ctx
     const outputDir = ctx.nitro.options.output.dir
 
     // A production build repoints Nitro's last-build pointer and, for Cloudflare, Wrangler's
     // deploy redirect at the test build; `nitro preview` or `wrangler deploy` would pick it up.
-    const restoreLastBuild = snapshotFile(path.join(rootDir, NITRO_WELLKNOWN_DIR, 'last-build.json'))
+    const restoreLastBuild = snapshotFile(
+      path.join(rootDir, NITRO_WELLKNOWN_DIR, 'last-build.json'),
+    )
     const restoreWranglerRedirect = wranglerBin
       ? snapshotFile(path.join(rootDir, '.wrangler/deploy/config.json'))
       : undefined
@@ -72,8 +73,7 @@ export async function startServer(): Promise<NitroTestContext> {
       ctx.nitro.hooks.hookOnce('prerender:init', restoreEnv)
       await prerender(ctx.nitro).finally(restoreEnv)
       await build(ctx.nitro)
-    }
-    finally {
+    } finally {
       restoreLastBuild()
       restoreWranglerRedirect?.()
     }
@@ -83,9 +83,12 @@ export async function startServer(): Promise<NitroTestContext> {
       // `dash` and its `fetch` forwards the request's abort signal.
       // Imported on demand, so in-process presets never load `httpxy` and `get-port-please`.
       const { startWrangler } = await import('./wrangler')
-      ctx.preview = await startWrangler(rootDir, wranglerBin, path.join(ctx.nitro.options.output.serverDir, 'wrangler.json'))
-    }
-    else {
+      ctx.preview = await startWrangler(
+        rootDir,
+        wranglerBin,
+        path.join(ctx.nitro.options.output.serverDir, 'wrangler.json'),
+      )
+    } else {
       // `startPreview` loads `.env.preview`, `.env.production`, and `.env` from `rootDir`;
       // the output directory has none of them.
       const preview = await startPreview({ rootDir: outputDir, outputDir })
@@ -99,8 +102,7 @@ export async function startServer(): Promise<NitroTestContext> {
         close: async () => {
           try {
             await app?.hooks?.callHook('close')
-          }
-          catch (error) {
+          } catch (error) {
             console.error('[nitro] Error while calling `close` hooks:', error)
           }
         },
@@ -133,11 +135,9 @@ export async function startServer(): Promise<NitroTestContext> {
 export async function stopServer(): Promise<void> {
   const ctx = injectTestContext()
 
-  if (nitroGlobal.__nitro__)
-    delete nitroGlobal.__nitro__.default
+  if (nitroGlobal.__nitro__) delete nitroGlobal.__nitro__.default
 
-  if (!ctx)
-    return
+  if (!ctx) return
 
   await ctx.preview?.close()
   ctx.preview = undefined
@@ -145,15 +145,11 @@ export async function stopServer(): Promise<void> {
 }
 
 function snapshotFile(filePath: string): () => void {
-  const content = fs.existsSync(filePath)
-    ? fs.readFileSync(filePath)
-    : undefined
+  const content = fs.existsSync(filePath) ? fs.readFileSync(filePath) : undefined
 
   return () => {
-    if (content === undefined)
-      fs.rmSync(filePath, { force: true })
-    else
-      fs.writeFileSync(filePath, content)
+    if (content === undefined) fs.rmSync(filePath, { force: true })
+    else fs.writeFileSync(filePath, content)
   }
 }
 
@@ -168,10 +164,8 @@ export function snapshotDevBuildInfo(rootDir: string = process.cwd()): () => voi
   return () => {
     try {
       const { envName } = JSON.parse(fs.readFileSync(filePath, 'utf8')) as Partial<NitroBuildInfo>
-      if (envName === 'test')
-        restore()
-    }
-    catch {}
+      if (envName === 'test') restore()
+    } catch {}
   }
 }
 
@@ -180,8 +174,7 @@ export function snapshotEnv(): () => void {
 
   return () => {
     for (const key of Object.keys(process.env)) {
-      if (!(key in env))
-        delete process.env[key]
+      if (!(key in env)) delete process.env[key]
     }
     Object.assign(process.env, env)
   }

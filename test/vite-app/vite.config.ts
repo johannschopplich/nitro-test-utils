@@ -7,12 +7,8 @@ export default defineConfig({
     // `virtual:builder`, resolvable only when Vite builds the app, which the Nitro dev server doesn't.
     {
       name: 'builder',
-      resolveId: id => id === 'virtual:builder'
-        ? '\0virtual:builder'
-        : undefined,
-      load: id => id === '\0virtual:builder'
-        ? 'export default \'vite\''
-        : undefined,
+      resolveId: (id) => (id === 'virtual:builder' ? '\0virtual:builder' : undefined),
+      load: (id) => (id === '\0virtual:builder' ? "export default 'vite'" : undefined),
     },
   ],
 })

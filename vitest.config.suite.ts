@@ -7,10 +7,7 @@ const config: Promise<UserConfig> = defineConfig({
   test: {
     name: 'suite',
     dir: './test',
-    exclude: [
-      ...configDefaults.exclude,
-      '**/global/**',
-    ],
+    exclude: [...configDefaults.exclude, '**/global/**'],
   },
 })
 

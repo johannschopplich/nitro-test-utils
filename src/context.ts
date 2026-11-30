@@ -39,18 +39,14 @@ declare global {
   var __nitroTestBuildCount__: number | undefined
 }
 
-export async function createTestContext(options: NitroTestOptions & { isGlobal?: boolean }): Promise<NitroTestContext> {
-  const {
-    mode = 'development',
-    preset: userPreset,
-    isGlobal = false,
-  } = options
+export async function createTestContext(
+  options: NitroTestOptions & { isGlobal?: boolean },
+): Promise<NitroTestContext> {
+  const { mode = 'development', preset: userPreset, isGlobal = false } = options
   // Absolute, since `wrangler` runs in `rootDir` and would resolve a relative path into it a second time.
   const rootDir = path.resolve(options.rootDir ?? process.cwd())
   const isDev = mode === 'development'
-  const productionPreset = isDev
-    ? undefined
-    : resolveProductionPreset(userPreset)
+  const productionPreset = isDev ? undefined : resolveProductionPreset(userPreset)
 
   const nitro = await createNitro(
     {
@@ -76,9 +72,10 @@ export async function createTestContext(options: NitroTestOptions & { isGlobal?:
         // Nitro's own asset handler respects `baseURL`; the static middleware `startPreview` puts in
         // front of the entry doesn't.
         // A default, so the app's own `serveStatic` still wins.
-        ...(productionPreset && !isCloudflarePreset(productionPreset) && {
-          defaultConfig: { serveStatic: true },
-        }),
+        ...(productionPreset &&
+          !isCloudflarePreset(productionPreset) && {
+            defaultConfig: { serveStatic: true },
+          }),
       },
     },
   )
@@ -91,8 +88,7 @@ export async function createTestContext(options: NitroTestOptions & { isGlobal?:
       // Resolved before the build, so a missing `wrangler` fails fast.
       if (WRANGLER_PRODUCTION_PRESETS.has(nitro.options.preset))
         wranglerBin = resolveWranglerBin(rootDir)
-    }
-    catch (error) {
+    } catch (error) {
       await nitro.close()
       throw error
     }
@@ -157,8 +153,8 @@ function assertProductionPreset(preset: string, isGlobal: boolean): void {
   if (WRANGLER_PRODUCTION_PRESETS.has(preset)) {
     if (isGlobal) {
       throw new Error(
-        'Global production mode does not support Cloudflare presets, since nothing stops the '
-        + 'spawned `wrangler` process when Vitest ends its worker. Call `setup()` per test suite instead.',
+        'Global production mode does not support Cloudflare presets, since nothing stops the ' +
+          'spawned `wrangler` process when Vitest ends its worker. Call `setup()` per test suite instead.',
       )
     }
     return
@@ -180,8 +176,12 @@ function resolveWranglerBin(rootDir: string): string {
   })
 
   if (!packageJsonPath)
-    throw new Error(`Couldn't resolve \`wrangler\` from ${rootDir}. Testing a Cloudflare production build needs it installed in the Nitro project.`)
+    throw new Error(
+      `Couldn't resolve \`wrangler\` from ${rootDir}. Testing a Cloudflare production build needs it installed in the Nitro project.`,
+    )
 
-  const { bin } = JSON.parse(fs.readFileSync(packageJsonPath, 'utf8')) as { bin: Record<string, string> }
+  const { bin } = JSON.parse(fs.readFileSync(packageJsonPath, 'utf8')) as {
+    bin: Record<string, string>
+  }
   return path.resolve(path.dirname(packageJsonPath), bin.wrangler!)
 }

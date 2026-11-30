@@ -19,57 +19,67 @@ const EXIT_TIMEOUT = 5_000
  * SIGTERM: `wrangler` and `workerd` outlive the test run and keep Vitest's worker pipes open.
  * Wrangler's own bin forwards the signal to its CLI.
  */
-export async function startWrangler(rootDir: string, wranglerBin: string, wranglerConfigPath: string): Promise<PreviewInstance> {
+export async function startWrangler(
+  rootDir: string,
+  wranglerBin: string,
+  wranglerConfigPath: string,
+): Promise<PreviewInstance> {
   if (!fs.existsSync(wranglerConfigPath))
-    throw new Error(`The Cloudflare build wrote no \`${wranglerConfigPath}\`. Testing a Cloudflare production build needs \`cloudflare.deployConfig\` enabled.`)
+    throw new Error(
+      `The Cloudflare build wrote no \`${wranglerConfigPath}\`. Testing a Cloudflare production build needs \`cloudflare.deployConfig\` enabled.`,
+    )
 
   const port = await getRandomPort(HOST)
 
   // `--config` points `wrangler` at the test build directly, since the deploy redirect is restored
   // right after the build. `--persist-to` keeps local state in the root, where the redirect kept it.
-  const child = spawn(process.execPath, [
-    wranglerBin,
-    'dev',
-    '--config',
-    wranglerConfigPath,
-    '--persist-to',
-    path.join(rootDir, '.wrangler/state'),
-    '--ip',
-    HOST,
-    '--port',
-    String(port),
-  ], {
-    cwd: rootDir,
-    stdio: 'inherit',
-  })
-  const childExit = new Promise<void>(resolve => child.once('exit', () => resolve()))
+  const child = spawn(
+    process.execPath,
+    [
+      wranglerBin,
+      'dev',
+      '--config',
+      wranglerConfigPath,
+      '--persist-to',
+      path.join(rootDir, '.wrangler/state'),
+      '--ip',
+      HOST,
+      '--port',
+      String(port),
+    ],
+    {
+      cwd: rootDir,
+      stdio: 'inherit',
+    },
+  )
+  const childExit = new Promise<void>((resolve) => child.once('exit', () => resolve()))
 
   try {
     await Promise.race([
       // Same retry budget as Nitro's `runPreviewCommand`.
       waitForPort(port, { host: HOST, retries: 20, delay: 500 }).catch((error) => {
-        throw new Error(`\`wrangler dev\` didn't start listening on port ${port}.`, { cause: error })
+        throw new Error(`\`wrangler dev\` didn't start listening on port ${port}.`, {
+          cause: error,
+        })
       }),
       childExit.then(() => {
         throw new Error('`wrangler dev` exited before it was ready.')
       }),
     ])
-  }
-  catch (error) {
+  } catch (error) {
     await stopChild(child, childExit)
     throw error
   }
 
   return {
     // httpxy reads the method, headers, and body from the request, but not its abort signal.
-    fetch: request => proxyFetch({ host: HOST, port }, request, { signal: request.signal }),
+    fetch: (request) => proxyFetch({ host: HOST, port }, request, { signal: request.signal }),
     close: () => stopChild(child, childExit),
   }
 }
 
 async function stopChild(child: ChildProcess, childExit: Promise<void>): Promise<void> {
-  if (child.exitCode !== null || child.signalCode !== null)
-    return
+  if (child.exitCode !== null || child.signalCode !== null) return
 
   child.kill('SIGTERM')
   const timeout = setTimeout(() => child.kill('SIGKILL'), EXIT_TIMEOUT)

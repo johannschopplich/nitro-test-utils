@@ -1,5 +1,12 @@
 import type { SetCookie } from 'cookie-es'
-import type { $Fetch, FetchOptions, FetchRequest, FetchResponse, MappedResponseType, ResponseType } from 'ofetch'
+import type {
+  $Fetch,
+  FetchOptions,
+  FetchRequest,
+  FetchResponse,
+  MappedResponseType,
+  ResponseType,
+} from 'ofetch'
 import { parseSetCookie } from 'cookie-es'
 import { serverFetch } from 'nitro'
 import { ofetch } from 'ofetch'
@@ -63,9 +70,7 @@ export function createNitroSession(): NitroSession {
       ).join('; ')
 
       const existingCookie = headers.get('cookie')
-      headers.set('cookie', existingCookie
-        ? `${existingCookie}; ${cookieHeader}`
-        : cookieHeader)
+      headers.set('cookie', existingCookie ? `${existingCookie}; ${cookieHeader}` : cookieHeader)
     }
 
     const response = await serverFetch(input, { ...init, headers })
@@ -73,13 +78,10 @@ export function createNitroSession(): NitroSession {
     for (const header of response.headers.getSetCookie()) {
       // Kept encoded, since a browser sends a cookie back exactly as the server set it.
       const cookie = parseSetCookie(header, { decode: false })
-      if (!cookie?.name)
-        continue
+      if (!cookie?.name) continue
 
-      if (isExpired(cookie))
-        cookies.delete(cookie.name)
-      else
-        cookies.set(cookie.name, cookie.value)
+      if (isExpired(cookie)) cookies.delete(cookie.name)
+      else cookies.set(cookie.name, cookie.value)
     }
 
     return response
@@ -110,8 +112,7 @@ function createServerFetch(dispatch: typeof serverFetch = serverFetch): $Fetch {
 
 // `Max-Age` takes precedence over `Expires`, per RFC 6265.
 function isExpired(cookie: SetCookie): boolean {
-  if (cookie.maxAge !== undefined)
-    return cookie.maxAge <= 0
+  if (cookie.maxAge !== undefined) return cookie.maxAge <= 0
 
   return cookie.expires !== undefined && cookie.expires.getTime() <= Date.now()
 }

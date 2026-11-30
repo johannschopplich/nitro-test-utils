@@ -46,14 +46,12 @@ export async function setup(options: NitroTestOptions = {}): Promise<void> {
   // Vitest runs `afterAll` even when `beforeAll` threw or timed out, so only the suite that claimed
   // the slot stops its app, once its start has settled.
   vitest.afterAll(async () => {
-    if (!startup)
-      return
+    if (!startup) return
 
     try {
       await startup.catch(() => {})
       await stopServer()
-    }
-    finally {
+    } finally {
       restoreEnv()
       restoreDevBuildInfo()
       // A leftover context or claim would fail every later `setup()` in the worker.

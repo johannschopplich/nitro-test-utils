@@ -8,7 +8,8 @@ import { configDefaults, defineConfig as defineVitestConfig } from 'vitest/confi
 // Source files outside dot directories and directories whose names start with `coverage`, at any
 // depth, which hold coverage reports and generated files. Vite's watcher already ignores
 // `node_modules`. Test files rerun on their own, and a trigger would rerun every file instead.
-const SOURCE_FILE_PATTERN = '{+(!(coverage|.*)/),}!(*.test|*.spec|*.test-d|*.spec-d).{js,mjs,cjs,ts,mts,cts,tsx,jsx}'
+const SOURCE_FILE_PATTERN =
+  '{+(!(coverage|.*)/),}!(*.test|*.spec|*.test-d|*.spec-d).{js,mjs,cjs,ts,mts,cts,tsx,jsx}'
 
 export interface NitroTestConfig {
   /**
@@ -30,10 +31,11 @@ export interface ResolvedNitroTestConfig {
   global?: NitroTestOptions
 }
 
-export async function defineConfig(userConfig: UserConfig = {}, testConfig: NitroTestConfig = {}): Promise<UserConfig> {
-  const resolvedGlobalConfig = testConfig.global === true
-    ? {}
-    : testConfig.global || undefined
+export async function defineConfig(
+  userConfig: UserConfig = {},
+  testConfig: NitroTestConfig = {},
+): Promise<UserConfig> {
+  const resolvedGlobalConfig = testConfig.global === true ? {} : testConfig.global || undefined
   const resolvedTestConfig: ResolvedNitroTestConfig = {
     rerunOnSourceChanges: testConfig.rerunOnSourceChanges ?? true,
     global: resolvedGlobalConfig
@@ -63,7 +65,10 @@ export async function defineConfig(userConfig: UserConfig = {}, testConfig: Nitr
 
   const mergedConfig: UserConfig = mergeConfig(userConfig, userConfigOverrides)
   mergedConfig.test ??= {}
-  mergedConfig.test.globalSetup = resolveGlobalSetup(userConfig.test?.globalSetup, resolvedTestConfig)
+  mergedConfig.test.globalSetup = resolveGlobalSetup(
+    userConfig.test?.globalSetup,
+    resolvedTestConfig,
+  )
   mergedConfig.test.setupFiles = resolveSetupFiles(userConfig.test?.setupFiles, resolvedTestConfig)
 
   return mergedConfig
@@ -73,47 +78,36 @@ function resolveGlobalSetup(
   userGlobalSetup: string | string[] | undefined,
   config: ResolvedNitroTestConfig,
 ): string | string[] | undefined {
-  if (!config.global)
-    return userGlobalSetup
+  if (!config.global) return userGlobalSetup
 
   const userSetups = userGlobalSetup
-    ? (Array.isArray(userGlobalSetup)
-        ? [...userGlobalSetup]
-        : [userGlobalSetup])
+    ? Array.isArray(userGlobalSetup)
+      ? [...userGlobalSetup]
+      : [userGlobalSetup]
     : []
 
-  return [
-    ...userSetups,
-    path.join(import.meta.dirname, 'global-setup.mjs'),
-  ]
+  return [...userSetups, path.join(import.meta.dirname, 'global-setup.mjs')]
 }
 
 function resolveSetupFiles(
   userSetupFiles: string | string[] | undefined,
   config: ResolvedNitroTestConfig,
 ): string | string[] | undefined {
-  if (!config.global)
-    return userSetupFiles
+  if (!config.global) return userSetupFiles
 
   const userSetups = userSetupFiles
-    ? (Array.isArray(userSetupFiles)
-        ? [...userSetupFiles]
-        : [userSetupFiles])
+    ? Array.isArray(userSetupFiles)
+      ? [...userSetupFiles]
+      : [userSetupFiles]
     : []
 
-  return [
-    ...userSetups,
-    path.join(import.meta.dirname, 'worker-setup.mjs'),
-  ]
+  return [...userSetups, path.join(import.meta.dirname, 'worker-setup.mjs')]
 }
 
 function resolveSourceRerunTriggers(config: ResolvedNitroTestConfig): string[] {
-  if (!config.rerunOnSourceChanges)
-    return []
+  if (!config.rerunOnSourceChanges) return []
 
   // Vitest matches `forceRerunTriggers` against absolute paths with forward slashes, and picomatch
   // reads a backslash as an escape.
-  return [
-    path.posix.join(normalizePath(process.cwd()), SOURCE_FILE_PATTERN),
-  ]
+  return [path.posix.join(normalizePath(process.cwd()), SOURCE_FILE_PATTERN)]
 }

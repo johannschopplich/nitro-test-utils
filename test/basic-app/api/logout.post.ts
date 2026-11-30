@@ -7,14 +7,12 @@ export default defineHandler((event) => {
     setCookie(event, 'session', 'stale', {
       expires: new Date(0),
     })
-  }
-  else if (via === 'max-age-over-expires') {
+  } else if (via === 'max-age-over-expires') {
     setCookie(event, 'session', 'fresh', {
       maxAge: 60,
       expires: new Date(0),
     })
-  }
-  else {
+  } else {
     deleteCookie(event, 'session')
   }
 

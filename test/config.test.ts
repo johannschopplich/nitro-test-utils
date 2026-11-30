@@ -5,39 +5,42 @@ import { resolveModulePath } from 'exsolve'
 import { describe, expect, it } from 'vitest'
 import { defineConfig } from '../src/config'
 
-const { default: picomatch } = await import(resolveModulePath('picomatch', {
-  from: resolveModulePath('vitest/package.json'),
-}))
+const { default: picomatch } = await import(
+  resolveModulePath('picomatch', {
+    from: resolveModulePath('vitest/package.json'),
+  })
+)
 
 describe('defineConfig', async () => {
   describe('rerunOnSourceChanges', () => {
-    it.each([
-      'test/basic-app/api/health.get.ts',
-      'test/basic-app/routes/index.mjs',
-    ])('reruns on a change to %s', async (filePath) => {
-      const config = await defineConfig()
+    it.each(['test/basic-app/api/health.get.ts', 'test/basic-app/routes/index.mjs'])(
+      'reruns on a change to %s',
+      async (filePath) => {
+        const config = await defineConfig()
 
-      expect(rerunsOn(config, path.resolve(filePath))).toBe(true)
-    })
+        expect(rerunsOn(config, path.resolve(filePath))).toBe(true)
+      },
+    )
 
     it('skips source watching when disabled', async () => {
-      const config = await defineConfig({}, {
-        rerunOnSourceChanges: false,
-      })
+      const config = await defineConfig(
+        {},
+        {
+          rerunOnSourceChanges: false,
+        },
+      )
 
       expect(rerunsOn(config, path.resolve('test/basic-app/api/health.get.ts'))).toBe(false)
     })
 
-    it.each([
-      'index.test.ts',
-      'index.spec.ts',
-      'index.test-d.ts',
-      'index.spec-d.ts',
-    ])('leaves %s to its own rerun', async (fileName) => {
-      const config = await defineConfig()
+    it.each(['index.test.ts', 'index.spec.ts', 'index.test-d.ts', 'index.spec-d.ts'])(
+      'leaves %s to its own rerun',
+      async (fileName) => {
+        const config = await defineConfig()
 
-      expect(rerunsOn(config, path.resolve('test/basic-app/api', fileName))).toBe(false)
-    })
+        expect(rerunsOn(config, path.resolve('test/basic-app/api', fileName))).toBe(false)
+      },
+    )
 
     it.each([
       'coverage/prettify.js',
@@ -55,26 +58,33 @@ describe('defineConfig', async () => {
     it('configures globalSetup when enabled', async () => {
       const config = await defineConfig({}, { global: true })
 
-      expect(config.test?.globalSetup).toEqual([
-        expect.stringContaining('global-setup.mjs'),
-      ])
-      expect((config.test as { nitro: ResolvedNitroTestConfig })?.nitro?.global).toEqual({ rootDir: undefined, mode: undefined, preset: undefined })
+      expect(config.test?.globalSetup).toEqual([expect.stringContaining('global-setup.mjs')])
+      expect((config.test as { nitro: ResolvedNitroTestConfig })?.nitro?.global).toEqual({
+        rootDir: undefined,
+        mode: undefined,
+        preset: undefined,
+      })
     })
 
     it('passes through custom options', async () => {
-      const config = await defineConfig({}, {
-        global: { rootDir: '/custom', mode: 'production', preset: 'node-server' },
-      })
+      const config = await defineConfig(
+        {},
+        {
+          global: { rootDir: '/custom', mode: 'production', preset: 'node-server' },
+        },
+      )
 
-      expect((config.test as { nitro: ResolvedNitroTestConfig })?.nitro?.global).toEqual({ rootDir: '/custom', mode: 'production', preset: 'node-server' })
+      expect((config.test as { nitro: ResolvedNitroTestConfig })?.nitro?.global).toEqual({
+        rootDir: '/custom',
+        mode: 'production',
+        preset: 'node-server',
+      })
     })
 
     it('configures worker-setup as a setupFile when global is enabled', async () => {
       const config = await defineConfig({}, { global: true })
 
-      expect(config.test?.setupFiles).toEqual([
-        expect.stringContaining('worker-setup.mjs'),
-      ])
+      expect(config.test?.setupFiles).toEqual([expect.stringContaining('worker-setup.mjs')])
     })
 
     it('preserves user setupFiles alongside the worker one', async () => {
@@ -90,13 +100,15 @@ describe('defineConfig', async () => {
 
       expect(setupFiles).toContain('test/a.ts')
       expect(setupFiles).toContain('test/b.ts')
-      expect(setupFiles).toEqual(expect.arrayContaining([
-        expect.stringContaining('worker-setup.mjs'),
-      ]))
+      expect(setupFiles).toEqual(
+        expect.arrayContaining([expect.stringContaining('worker-setup.mjs')]),
+      )
     })
 
     it('runs the user globalSetup before the nitro server starts', async () => {
-      const nitroSetup = ((await defineConfig({}, { global: true })).test?.globalSetup as string[])[0]!
+      const nitroSetup = (
+        (await defineConfig({}, { global: true })).test?.globalSetup as string[]
+      )[0]!
 
       const config = await defineConfig(
         {
@@ -112,7 +124,9 @@ describe('defineConfig', async () => {
     })
 
     it('accepts multiple user globalSetups alongside the nitro one', async () => {
-      const nitroSetup = ((await defineConfig({}, { global: true })).test?.globalSetup as string[])[0]!
+      const nitroSetup = (
+        (await defineConfig({}, { global: true })).test?.globalSetup as string[]
+      )[0]!
 
       const config = await defineConfig(
         {
@@ -149,11 +163,16 @@ describe('defineConfig', async () => {
 
   describe('output', () => {
     it('preserves nitro options in resolved config', async () => {
-      const config = await defineConfig({}, {
-        rerunOnSourceChanges: false,
-      })
+      const config = await defineConfig(
+        {},
+        {
+          rerunOnSourceChanges: false,
+        },
+      )
 
-      expect((config.test as { nitro: ResolvedNitroTestConfig })?.nitro?.rerunOnSourceChanges).toBe(false)
+      expect((config.test as { nitro: ResolvedNitroTestConfig })?.nitro?.rerunOnSourceChanges).toBe(
+        false,
+      )
     })
 
     it('merges with user configuration', async () => {

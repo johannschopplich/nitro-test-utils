@@ -15,16 +15,16 @@ A testing toolkit for [Nitro](https://nitro.build) servers, built on top of [Vit
 
 Nitro ships its own [Vitest integration](https://nitro.build/docs/testing) through the `nitro()` Vite plugin.
 
-| | Nitro's Vitest integration | Nitro Test Utils |
-| --- | --- | --- |
-| Project setup | `nitro()` Vite plugin | Any Nitro project, with or without Vite |
-| Development mode | Plain Node | The preset's dev runner, e.g. miniflare for `cloudflare-module` |
-| Cloudflare bindings | – | ✓ |
-| Production build | – | ✓ `standard`, `node-server`, `cloudflare-module` |
-| Runtime calls in test files (`useKV()`) | ✓ | Through routes only |
-| `vi.mock` for app modules | ✓ | – |
-| Env name | `development` | `test` |
-| Request API | `serverFetch` | `serverFetch`, `$serverFetch`, `createNitroSession` |
+|                                         | Nitro's Vitest integration | Nitro Test Utils                                                |
+| --------------------------------------- | -------------------------- | --------------------------------------------------------------- |
+| Project setup                           | `nitro()` Vite plugin      | Any Nitro project, with or without Vite                         |
+| Development mode                        | Plain Node                 | The preset's dev runner, e.g. miniflare for `cloudflare-module` |
+| Cloudflare bindings                     | –                          | ✓                                                               |
+| Production build                        | –                          | ✓ `standard`, `node-server`, `cloudflare-module`                |
+| Runtime calls in test files (`useKV()`) | ✓                          | Through routes only                                             |
+| `vi.mock` for app modules               | ✓                          | –                                                               |
+| Env name                                | `development`              | `test`                                                          |
+| Request API                             | `serverFetch`              | `serverFetch`, `$serverFetch`, `createNitroSession`             |
 
 For a Vite project that runs on plain Node, start with Nitro's built-in testing. Reach for Nitro Test Utils when you need platform bindings, a project without Vite, or confidence in the production build.
 
@@ -50,9 +50,12 @@ Create a `vitest.config.ts` in your Nitro project root and enable the global set
 ```ts
 import { defineConfig } from 'nitro-test-utils/config'
 
-export default defineConfig({}, {
-  global: true,
-})
+export default defineConfig(
+  {},
+  {
+    global: true,
+  },
+)
 ```
 
 Vitest now builds the Nitro app once before the first test file and reuses it for all others. Send requests to it with `$serverFetch`:
@@ -80,7 +83,7 @@ import { defineConfig } from 'nitro-test-utils/config'
 
 export default defineConfig(
   {
-    resolve: { tsconfigPaths: true }
+    resolve: { tsconfigPaths: true },
   },
   { global: true },
 )
@@ -95,12 +98,15 @@ Set `mode` to `'production'` to build the app with its preset and test the build
 ```ts
 import { defineConfig } from 'nitro-test-utils/config'
 
-export default defineConfig({}, {
-  global: {
-    mode: 'production',
-    preset: 'node-server',
+export default defineConfig(
+  {},
+  {
+    global: {
+      mode: 'production',
+      preset: 'node-server',
+    },
   },
-})
+)
 ```
 
 Production mode supports these presets:
@@ -307,7 +313,7 @@ import { serverFetch } from 'nitro'
 import { serve } from 'srvx/node'
 
 const server = serve({
-  fetch: request => serverFetch(request),
+  fetch: (request) => serverFetch(request),
 })
 console.log(`Test app listening at ${server.url}`)
 ```
@@ -350,7 +356,7 @@ Sends a request through `serverFetch` with [ofetch](https://github.com/unjs/ofet
 ```ts
 function $serverFetch<T = any, R extends ResponseType = 'json'>(
   request: FetchRequest,
-  options?: FetchOptions<R>
+  options?: FetchOptions<R>,
 ): Promise<NitroFetchResponse<MappedResponseType<R, T>>>
 ```
 

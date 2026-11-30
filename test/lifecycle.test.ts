@@ -56,7 +56,7 @@ describe('server lifecycle', () => {
 
   it('keeps .env.test over .env in a prerendered route', async () => {
     const envRootDir = createTempApp({
-      'nitro.config.ts': 'export default { serverDir: \'.\', prerender: { routes: [\'/static\'] } }',
+      'nitro.config.ts': "export default { serverDir: '.', prerender: { routes: ['/static'] } }",
       '.env': 'NITRO_TEST_UTILS_FILE=.env',
       '.env.test': 'NITRO_TEST_UTILS_FILE=.env.test',
       'routes/static.ts': 'export default () => ({ file: process.env.NITRO_TEST_UTILS_FILE })',
@@ -71,7 +71,7 @@ describe('server lifecycle', () => {
     expect(data).toEqual({ file: '.env.test' })
   })
 
-  it('runs development mode with the preset option over the Nitro config\'s', async () => {
+  it("runs development mode with the preset option over the Nitro config's", async () => {
     onTestFinished(snapshotDevBuildInfo(cloudflareRootDir))
     await createTestContext({ rootDir: cloudflareRootDir, preset: 'nitro-dev' })
     await startServer()
@@ -81,7 +81,7 @@ describe('server lifecycle', () => {
   })
 
   it('leaves the dev bundle of a running nitro dev untouched', async () => {
-    const appRootDir = createTempApp({ 'routes/index.ts': 'export default () => \'ok\'' })
+    const appRootDir = createTempApp({ 'routes/index.ts': "export default () => 'ok'" })
     const nitroDevEntry = path.join(appRootDir, 'node_modules/.nitro/dev/index.mjs')
     fs.mkdirSync(path.dirname(nitroDevEntry), { recursive: true })
     fs.writeFileSync(nitroDevEntry, '// nitro dev')
@@ -92,35 +92,39 @@ describe('server lifecycle', () => {
     expect(fs.readFileSync(nitroDevEntry, 'utf8')).toBe('// nitro dev')
   })
 
-  it('restores the dev build info of a running nitro dev once a global development run ends', { timeout: 30_000 }, async () => {
-    const appRootDir = createTempApp({ 'routes/index.ts': 'export default () => \'ok\'' })
-    const devBuildInfoPath = path.join(appRootDir, 'node_modules/.nitro/nitro.dev.json')
-    const content = '{"dev":{"pid":99999}}'
-    fs.mkdirSync(path.dirname(devBuildInfoPath), { recursive: true })
-    fs.writeFileSync(devBuildInfoPath, content)
-    const fixtureDir = createTempDir({
-      'vitest.config.ts': [
-        `import { defineConfig } from ${JSON.stringify(path.join(packageDir, 'dist/config.mjs'))}`,
-        `export default defineConfig({}, { global: { rootDir: ${JSON.stringify(appRootDir)} } })`,
-      ].join('\n'),
-      'app.test.ts': [
-        `import { expect, it } from 'vitest'`,
-        `import { $serverFetch } from ${JSON.stringify(path.join(packageDir, 'src/index.ts'))}`,
-        `it('serves the global app', async () => {`,
-        `  const { data } = await $serverFetch('/')`,
-        `  expect(data).toBe('ok')`,
-        `})`,
-      ].join('\n'),
-    })
+  it(
+    'restores the dev build info of a running nitro dev once a global development run ends',
+    { timeout: 30_000 },
+    async () => {
+      const appRootDir = createTempApp({ 'routes/index.ts': "export default () => 'ok'" })
+      const devBuildInfoPath = path.join(appRootDir, 'node_modules/.nitro/nitro.dev.json')
+      const content = '{"dev":{"pid":99999}}'
+      fs.mkdirSync(path.dirname(devBuildInfoPath), { recursive: true })
+      fs.writeFileSync(devBuildInfoPath, content)
+      const fixtureDir = createTempDir({
+        'vitest.config.ts': [
+          `import { defineConfig } from ${JSON.stringify(path.join(packageDir, 'dist/config.mjs'))}`,
+          `export default defineConfig({}, { global: { rootDir: ${JSON.stringify(appRootDir)} } })`,
+        ].join('\n'),
+        'app.test.ts': [
+          `import { expect, it } from 'vitest'`,
+          `import { $serverFetch } from ${JSON.stringify(path.join(packageDir, 'src/index.ts'))}`,
+          `it('serves the global app', async () => {`,
+          `  const { data } = await $serverFetch('/')`,
+          `  expect(data).toBe('ok')`,
+          `})`,
+        ].join('\n'),
+      })
 
-    const { statusByTitle } = await runVitest(fixtureDir)
+      const { statusByTitle } = await runVitest(fixtureDir)
 
-    expect(statusByTitle).toEqual({ 'serves the global app': 'passed' })
-    expect(fs.readFileSync(devBuildInfoPath, 'utf8')).toBe(content)
-  })
+      expect(statusByTitle).toEqual({ 'serves the global app': 'passed' })
+      expect(fs.readFileSync(devBuildInfoPath, 'utf8')).toBe(content)
+    },
+  )
 
   it('stopServer calls the close hooks of a development app', async () => {
-    const appRootDir = createTempApp({ 'routes/index.ts': 'export default () => \'ok\'' })
+    const appRootDir = createTempApp({ 'routes/index.ts': "export default () => 'ok'" })
     await createTestContext({ rootDir: appRootDir })
     await startServer()
     const onClose = vi.fn()
@@ -131,7 +135,7 @@ describe('server lifecycle', () => {
     expect(onClose).toHaveBeenCalledOnce()
   })
 
-  it('runs the app\'s close hooks when an in-process production build stops', async () => {
+  it("runs the app's close hooks when an in-process production build stops", async () => {
     await createTestContext({ rootDir, mode: 'production' })
     await startServer()
     const closedAppCount = testGlobal.__closedNitroApps__ ?? 0
@@ -149,7 +153,10 @@ describe('server lifecycle', () => {
     onTestFinished(() => consoleError.mockRestore())
 
     await expect(stopServer()).resolves.toBeUndefined()
-    expect(consoleError).toHaveBeenCalledWith('[nitro] Error while calling `close` hooks:', expect.any(Error))
+    expect(consoleError).toHaveBeenCalledWith(
+      '[nitro] Error while calling `close` hooks:',
+      expect.any(Error),
+    )
   })
 
   it('serves node-server again on a second start in the same worker', async () => {
@@ -196,7 +203,11 @@ describe('server lifecycle', () => {
   })
 
   it('stops wrangler before stopServer resolves', async () => {
-    await createTestContext({ rootDir: cloudflareRootDir, mode: 'production', preset: 'cloudflare-module' })
+    await createTestContext({
+      rootDir: cloudflareRootDir,
+      mode: 'production',
+      preset: 'cloudflare-module',
+    })
     await startServer()
     const previewFetch = injectTestContext()!.preview!.fetch
 
@@ -205,7 +216,9 @@ describe('server lifecycle', () => {
 
     await stopServer()
 
-    await expect(previewFetch(new Request('http://nitro.test/api/bindings'))).rejects.toThrow('ECONNREFUSED')
+    await expect(previewFetch(new Request('http://nitro.test/api/bindings'))).rejects.toThrow(
+      'ECONNREFUSED',
+    )
   })
 
   it('keeps the wrangler state of a relative rootDir in the Nitro project', async () => {
@@ -213,7 +226,11 @@ describe('server lifecycle', () => {
     const nestedStateDir = path.join(cloudflareRootDir, relativeRootDir, '.wrangler/state')
     onTestFinished(() => fs.rmSync(nestedStateDir, { recursive: true, force: true }))
 
-    await createTestContext({ rootDir: relativeRootDir, mode: 'production', preset: 'cloudflare-module' })
+    await createTestContext({
+      rootDir: relativeRootDir,
+      mode: 'production',
+      preset: 'cloudflare-module',
+    })
     await startServer()
     const { status } = await $serverFetch('/api/kv', {
       method: 'POST',
@@ -231,10 +248,16 @@ describe('server lifecycle', () => {
     fs.mkdirSync(path.dirname(redirectPath), { recursive: true })
     fs.writeFileSync(redirectPath, '{"configPath":"../../dist/server/wrangler.json"}')
 
-    await createTestContext({ rootDir: cloudflareRootDir, mode: 'production', preset: 'cloudflare-module' })
+    await createTestContext({
+      rootDir: cloudflareRootDir,
+      mode: 'production',
+      preset: 'cloudflare-module',
+    })
     await startServer()
 
-    expect(fs.readFileSync(redirectPath, 'utf8')).toBe('{"configPath":"../../dist/server/wrangler.json"}')
+    expect(fs.readFileSync(redirectPath, 'utf8')).toBe(
+      '{"configPath":"../../dist/server/wrangler.json"}',
+    )
     const { status } = await $serverFetch('/api/bindings')
     expect(status).toBe(200)
   })
@@ -248,25 +271,25 @@ describe('createTestContext', () => {
     'cloudflare-pages',
     'cloudflare-durable',
   ])('rejects the %s preset in production mode', async (preset) => {
-    await expect(createTestContext({ rootDir, mode: 'production', preset }))
-      .rejects
-      .toThrow('Production mode supports the "standard", "node-server", and "cloudflare-module" presets')
+    await expect(createTestContext({ rootDir, mode: 'production', preset })).rejects.toThrow(
+      'Production mode supports the "standard", "node-server", and "cloudflare-module" presets',
+    )
   })
 
   it('rejects a Cloudflare production build without wrangler installed', async () => {
-    await expect(createTestContext({ rootDir, mode: 'production', preset: 'cloudflare-module' }))
-      .rejects
-      .toThrow('Couldn\'t resolve `wrangler` from')
+    await expect(
+      createTestContext({ rootDir, mode: 'production', preset: 'cloudflare-module' }),
+    ).rejects.toThrow("Couldn't resolve `wrangler` from")
   })
 
   it('rejects Cloudflare presets in global production mode', async () => {
-    await expect(createTestContext({
-      rootDir: cloudflareRootDir,
-      mode: 'production',
-      preset: 'cloudflare-module',
-      isGlobal: true,
-    }))
-      .rejects
-      .toThrow('Global production mode does not support Cloudflare presets')
+    await expect(
+      createTestContext({
+        rootDir: cloudflareRootDir,
+        mode: 'production',
+        preset: 'cloudflare-module',
+        isGlobal: true,
+      }),
+    ).rejects.toThrow('Global production mode does not support Cloudflare presets')
   })
 })

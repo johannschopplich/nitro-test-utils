@@ -37,8 +37,6 @@ describe('cloudflare bindings', async () => {
     expect(insertResult?.ok).toBe(true)
 
     const { data: listResult } = await $serverFetch('/api/d1-list')
-    expect(listResult?.items).toContainEqual(
-      expect.objectContaining({ name: 'item-1' }),
-    )
+    expect(listResult?.items).toContainEqual(expect.objectContaining({ name: 'item-1' }))
   })
 })

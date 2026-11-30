@@ -16,10 +16,11 @@ declare module 'vitest' {
  * Runs in the main Vitest process and forwards the resolved test config to the worker
  * via `provide`/`inject`. The Nitro app itself is initialized in `worker-setup.ts`.
  */
-async function globalSetup(project: GlobalSetupContextWithNitro): Promise<(() => void) | undefined> {
+async function globalSetup(
+  project: GlobalSetupContextWithNitro,
+): Promise<(() => void) | undefined> {
   const { global } = project.config.nitro
-  if (!global)
-    return
+  if (!global) return
 
   project.provide('nitroTestConfig', project.config.nitro)
 

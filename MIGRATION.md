@@ -57,7 +57,7 @@ const $fetch = ofetch.create(
     },
   },
   {
-    fetch: (input, init) => serverFetch(input, init)
+    fetch: (input, init) => serverFetch(input, init),
   },
 )
 ```

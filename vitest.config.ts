@@ -3,10 +3,7 @@ import { defineConfig } from 'vitest/config'
 
 const config: UserConfig = defineConfig({
   test: {
-    projects: [
-      './vitest.config.suite.ts',
-      './vitest.config.global.ts',
-    ],
+    projects: ['./vitest.config.suite.ts', './vitest.config.global.ts'],
   },
 })
 
