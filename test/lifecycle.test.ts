@@ -11,7 +11,10 @@ import { createTempApp, createTempDir, packageDir, runVitest } from './utils'
 
 const rootDir = path.resolve(import.meta.dirname, 'production-app')
 const cloudflareRootDir = path.resolve(import.meta.dirname, 'cloudflare-app')
-const testGlobal = globalThis as typeof globalThis & { __closedNitroApps__?: number }
+const testGlobal = globalThis as typeof globalThis & {
+  __closedNitroApps__?: number
+  __nitroShutdownSteps__?: string[]
+}
 
 afterEach(async () => {
   await stopServer()
@@ -175,6 +178,55 @@ describe('server lifecycle', () => {
     await stopServer()
 
     expect(testGlobal.__closedNitroApps__).toBe(closedAppCount + 1)
+  })
+
+  it('waits for the shutdown work of an in-process production build before its close hooks', async () => {
+    const appRootDir = createTempApp({
+      'plugins/shutdown.ts': `export default (nitroApp) => {
+  globalThis.__nitroShutdownSteps__ = []
+  nitroApp.hooks.hook('shutdown', ({ waitUntil }) => {
+    waitUntil(new Promise((resolve) => setTimeout(resolve, 10)).then(() => globalThis.__nitroShutdownSteps__.push('shutdown')))
+  })
+  nitroApp.hooks.hook('close', () => globalThis.__nitroShutdownSteps__.push('close'))
+}`,
+      'routes/index.ts': "export default () => 'ok'",
+    })
+    onTestFinished(() => {
+      delete testGlobal.__nitroShutdownSteps__
+    })
+    await createTestContext({ rootDir: appRootDir, mode: 'production' })
+    await startServer()
+
+    await stopServer()
+
+    expect(testGlobal.__nitroShutdownSteps__).toEqual(['shutdown', 'close'])
+  })
+
+  it('stops an in-process production build whose shutdown work outlasts SERVER_SHUTDOWN_TIMEOUT', async () => {
+    const appRootDir = createTempApp({
+      'plugins/shutdown.ts': `export default (nitroApp) => {
+  globalThis.__nitroShutdownSteps__ = []
+  nitroApp.hooks.hook('shutdown', ({ waitUntil, signal }) => {
+    signal.addEventListener('abort', () => globalThis.__nitroShutdownSteps__.push('abort'))
+    waitUntil(new Promise(() => {}))
+  })
+  nitroApp.hooks.hook('close', () => globalThis.__nitroShutdownSteps__.push('close'))
+}`,
+      'routes/index.ts': "export default () => 'ok'",
+    })
+    onTestFinished(() => {
+      delete testGlobal.__nitroShutdownSteps__
+    })
+    vi.stubEnv('SERVER_SHUTDOWN_TIMEOUT', '1')
+    const consoleWarn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    onTestFinished(() => consoleWarn.mockRestore())
+    await createTestContext({ rootDir: appRootDir, mode: 'production' })
+    await startServer()
+
+    await stopServer()
+
+    expect(testGlobal.__nitroShutdownSteps__).toEqual(['abort', 'close'])
+    expect(consoleWarn).toHaveBeenCalledWith('[nitro] Shutdown did not finish within 1000ms.')
   })
 
   it('stops an in-process production build whose close hook throws', async () => {

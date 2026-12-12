@@ -103,14 +103,9 @@ export async function startServer(): Promise<NitroTestContext> {
       ctx.preview = {
         fetch: preview.fetch,
         // Nitro's `close()` of an in-process preview is a no-op, so plugins never release
-        // resources like database pools. A failing hook is logged like in Nitro's own shutdown,
-        // so the teardown still completes.
+        // resources like database pools.
         close: async () => {
-          try {
-            await app?.hooks?.callHook('close')
-          } catch (error) {
-            console.error('[nitro] Error while calling `close` hooks:', error)
-          }
+          if (app?.hooks) await shutdownApp(app.hooks)
         },
       }
     }
@@ -136,7 +131,8 @@ export async function startServer(): Promise<NitroTestContext> {
  * @remarks
  * Development mode cascades through `nitro.close()` to the worker runner and file watchers.
  * Production mode stops a Cloudflare build's `wrangler` and waits for it to exit. An in-process
- * build runs the app's `close` hooks; its entry stays loaded until the test process exits.
+ * build runs the app's `shutdown` and `close` hooks; its entry stays loaded until the test process
+ * exits.
  */
 export async function stopServer(): Promise<void> {
   const ctx = injectTestContext()
@@ -156,6 +152,40 @@ function snapshotFile(filePath: string): () => void {
   return () => {
     if (content === undefined) fs.rmSync(filePath, { force: true })
     else fs.writeFileSync(filePath, content)
+  }
+}
+
+/**
+ * Calls the app's `shutdown` hooks, waits for the work they register, then calls its `close`
+ * hooks, like Nitro's shutdown of a Node server. `startPreview` drops the srvx server, so a server
+ * entry's `gracefulTimeout` is not honored.
+ */
+async function shutdownApp(hooks: NonNullable<NitroApp['hooks']>): Promise<void> {
+  const timeout = (Number.parseInt(process.env.SERVER_SHUTDOWN_TIMEOUT || '') || 5) * 1000
+  const controller = new AbortController()
+  let pendingCount = 0
+  let timer: ReturnType<typeof setTimeout> | undefined
+
+  await new Promise<void>((resolve) => {
+    timer = setTimeout(() => {
+      console.warn(`[nitro] Shutdown did not finish within ${timeout}ms.`)
+      controller.abort()
+      resolve()
+    }, timeout)
+    const waitUntil = (promise: Promise<unknown>) => {
+      pendingCount++
+      Promise.resolve(promise)
+        .catch((error) => console.error('[nitro] Error while shutting down:', error))
+        .finally(() => --pendingCount || resolve())
+    }
+    waitUntil(Promise.resolve(hooks.callHook('shutdown', { waitUntil, signal: controller.signal })))
+  })
+  clearTimeout(timer)
+
+  try {
+    await hooks.callHook('close')
+  } catch (error) {
+    console.error('[nitro] Error while calling `close` hooks:', error)
   }
 }
 
