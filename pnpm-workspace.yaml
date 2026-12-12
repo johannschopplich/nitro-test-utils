@@ -1,7 +1,9 @@
 minimumReleaseAgeExcludePrune: true
 minimumReleaseAgeExclude:
   - eslint@10.14.0
-  - nitro@3.0.261102-rc
+  - nitro@3.0.261211-rc
+  - h3@2.1.1
+  - srvx@1.0.10
 
 trustPolicy: no-downgrade
 shellEmulator: true
@@ -27,7 +29,7 @@ catalog:
   exsolve: ^1.2.0
   get-port-please: ^3.2.0
   httpxy: ^0.5.6
-  nitro: ^3.0.261102-rc
+  nitro: ^3.0.261211-rc
   ofetch: ^2.0.0-alpha.3
   oxfmt: ^0.80.0
   tinyexec: ^1.3.1
