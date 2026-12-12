@@ -64,16 +64,22 @@ export async function startServer(): Promise<NitroTestContext> {
       ? snapshotFile(path.join(rootDir, '.wrangler/deploy/config.json'))
       : undefined
 
+    // Nitro's prerenderer loads `.env` and `.env.local` again, over the values from `.env.test`.
+    const restoreEnv = snapshotEnv()
+    const unhookPrerenderInit = ctx.nitro.hooks.hook('prerender:init', restoreEnv)
+
     try {
       await prepare(ctx.nitro)
-      await copyPublicAssets(ctx.nitro)
-      // Nitro's prerenderer loads `.env` and `.env.local` again, over the values from `.env.test`.
-      // Restored before it renders, and again in case it never initializes.
-      const restoreEnv = snapshotEnv()
-      ctx.nitro.hooks.hookOnce('prerender:init', restoreEnv)
-      await prerender(ctx.nitro).finally(restoreEnv)
+      // Like `nitro build`: the Vite builder copies public assets and prerenders after it builds
+      // the client.
+      if (ctx.nitro.options.builder !== 'vite') {
+        await copyPublicAssets(ctx.nitro)
+        await prerender(ctx.nitro)
+      }
       await build(ctx.nitro)
     } finally {
+      unhookPrerenderInit()
+      restoreEnv()
       restoreLastBuild()
       restoreWranglerRedirect?.()
     }

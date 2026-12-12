@@ -71,6 +71,38 @@ describe('server lifecycle', () => {
     expect(data).toEqual({ file: '.env.test' })
   })
 
+  it('keeps .env.test over .env in a prerendered route of a Vite build', async () => {
+    const envRootDir = createTempApp({
+      'nitro.config.ts':
+        "export default { serverDir: '.', builder: 'vite', prerender: { routes: ['/static'] } }",
+      '.env': 'NITRO_TEST_UTILS_FILE=.env',
+      '.env.test': 'NITRO_TEST_UTILS_FILE=.env.test',
+      'routes/static.ts': 'export default () => ({ file: process.env.NITRO_TEST_UTILS_FILE })',
+    })
+    vi.stubEnv('NITRO_TEST_UTILS_FILE', undefined)
+
+    await createTestContext({ rootDir: envRootDir, mode: 'production' })
+    await startServer()
+
+    const { data } = await $serverFetch('/static', { responseType: 'json' })
+    expect(data).toEqual({ file: '.env.test' })
+  })
+
+  it('prerenders a Vite build once', async () => {
+    const viteRootDir = createTempApp({
+      'nitro.config.ts':
+        "export default { serverDir: '.', builder: 'vite', prerender: { routes: ['/static'] } }",
+      'routes/static.ts': "export default () => 'static'",
+    })
+    const onPrerenderInit = vi.fn()
+
+    await createTestContext({ rootDir: viteRootDir, mode: 'production' })
+    injectTestContext()!.nitro.hooks.hook('prerender:init', onPrerenderInit)
+    await startServer()
+
+    expect(onPrerenderInit).toHaveBeenCalledOnce()
+  })
+
   it("runs development mode with the preset option over the Nitro config's", async () => {
     onTestFinished(snapshotDevBuildInfo(cloudflareRootDir))
     await createTestContext({ rootDir: cloudflareRootDir, preset: 'nitro-dev' })
