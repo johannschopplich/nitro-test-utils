@@ -12,12 +12,6 @@ const EXIT_TIMEOUT = 5_000
 
 /**
  * Runs the Cloudflare build in `wrangler dev` and proxies requests to it.
- *
- * @remarks
- * Replaces Nitro's `startPreview` for Cloudflare presets, which spawns `npx wrangler`. Where
- * `/bin/sh` is `dash`, as on Debian and Ubuntu, `npx` runs it behind a shell that doesn't forward
- * SIGTERM: `wrangler` and `workerd` outlive the test run and keep Vitest's worker pipes open.
- * Wrangler's own bin forwards the signal to its CLI.
  */
 export async function startWrangler(
   rootDir: string,

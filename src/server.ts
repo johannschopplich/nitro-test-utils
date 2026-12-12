@@ -85,8 +85,9 @@ export async function startServer(): Promise<NitroTestContext> {
     }
 
     if (wranglerBin) {
-      // TODO: Switch back to `startPreview` once its `close()` stops `wrangler` where `/bin/sh` is
-      // `dash` and its `fetch` forwards the request's abort signal.
+      // TODO: Switch back to `startPreview` once it takes the Wrangler config to run, its `fetch`
+      // forwards the request's abort signal, and the Nitro peer floor is v3.0.261211-rc, the first
+      // release whose `close()` stops `wrangler` where `/bin/sh` is `dash`.
       // Imported on demand, so in-process presets never load `httpxy` and `get-port-please`.
       const { startWrangler } = await import('./wrangler')
       ctx.preview = await startWrangler(
