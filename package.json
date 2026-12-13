@@ -68,10 +68,10 @@
     "eslint-flat-config-utils": "catalog:",
     "nitro": "catalog:",
     "oxfmt": "catalog:",
+    "rollup": "catalog:",
     "tinyexec": "catalog:",
     "tsdown": "catalog:",
     "typescript": "catalog:",
-    "unbuild": "catalog:",
     "vite": "catalog:",
     "vitest": "catalog:"
   }
