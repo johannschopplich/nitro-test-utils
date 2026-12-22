@@ -2,7 +2,7 @@
   "name": "nitro-test-utils",
   "type": "module",
   "version": "4.1.0",
-  "packageManager": "pnpm@12.18.0",
+  "packageManager": "pnpm@12.30.1",
   "description": "Test Nitro apps with Vitest – development mode, production builds, and Cloudflare bindings",
   "author": "Johann Schopplich <hello@johannschopplich.com>",
   "license": "MIT",
