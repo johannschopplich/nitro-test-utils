@@ -27,6 +27,8 @@ export async function startWrangler(
 
   // `--config` points `wrangler` at the test build directly, since the deploy redirect is restored
   // right after the build. `--persist-to` keeps local state in the root, where the redirect kept it.
+  // `--inspector-port 0` lets the OS assign a free port. `wrangler` checks that its default port is
+  // free before it binds, so one of two simultaneous starts can fail.
   const child = spawn(
     process.execPath,
     [
@@ -40,6 +42,8 @@ export async function startWrangler(
       HOST,
       '--port',
       String(port),
+      '--inspector-port',
+      '0',
     ],
     {
       cwd: rootDir,
