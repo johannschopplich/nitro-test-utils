@@ -40,6 +40,21 @@ export function createTempApp(files: FileMap): string {
   return createTempDir({ 'nitro.config.ts': "export default { serverDir: '.' }", ...files })
 }
 
+/** Creates an app for which Nitro's dev server writes `.nitro-wrangler.json`. */
+export function createWranglerEnvApp(nitroOptions = ''): string {
+  return createTempApp({
+    'nitro.config.ts': `export default {
+      serverDir: '.',
+      compatibilityDate: '2026-01-01',
+      preset: 'cloudflare-module',
+      cloudflare: { wranglerEnv: 'staging', wrangler: { vars: { SECRET: 'inline' } } },
+      ${nitroOptions}
+    }`,
+    'wrangler.json': '{"name":"app","compatibility_date":"2026-01-01","env":{"staging":{}}}',
+    'routes/index.ts': "export default () => 'ok'",
+  })
+}
+
 /**
  * Runs Vitest in a separate process, so a fixture's failing hook does not fail the calling suite.
  *

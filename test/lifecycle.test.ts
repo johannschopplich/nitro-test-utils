@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { $serverFetch } from '../src'
 import { clearTestContext, createTestContext, injectTestContext } from '../src/context'
 import { snapshotDevBuildInfo, startServer, stopServer } from '../src/server'
-import { createTempApp, createTempDir, packageDir, runVitest } from './utils'
+import { createTempApp, createTempDir, createWranglerEnvApp, packageDir, runVitest } from './utils'
 
 const rootDir = path.resolve(import.meta.dirname, 'production-app')
 const cloudflareRootDir = path.resolve(import.meta.dirname, 'cloudflare-app')
@@ -155,6 +155,39 @@ describe('server lifecycle', () => {
 
       expect(statusByTitle).toEqual({ 'serves the global app': 'passed' })
       expect(fs.readFileSync(devBuildInfoPath, 'utf8')).toBe(content)
+    },
+  )
+
+  it(
+    'removes .nitro-wrangler.json once a global development run ends',
+    { timeout: 30_000 },
+    async () => {
+      const appRootDir = createWranglerEnvApp()
+      const mergedConfigPath = path.join(appRootDir, '.nitro-wrangler.json')
+      // Left behind by a crashed run.
+      fs.writeFileSync(mergedConfigPath, '{}')
+      const fixtureDir = createTempDir({
+        'vitest.config.ts': [
+          `import { defineConfig } from ${JSON.stringify(path.join(packageDir, 'dist/config.mjs'))}`,
+          `export default defineConfig({}, { global: { rootDir: ${JSON.stringify(appRootDir)} } })`,
+        ].join('\n'),
+        'app.test.ts': [
+          `import * as fs from 'node:fs'`,
+          `import { expect, it } from 'vitest'`,
+          `import { $serverFetch } from ${JSON.stringify(path.join(packageDir, 'src/index.ts'))}`,
+          `it('Nitro writes the inline vars to .nitro-wrangler.json', async () => {`,
+          `  await $serverFetch('/')`,
+          `  expect(fs.readFileSync(${JSON.stringify(mergedConfigPath)}, 'utf8')).toContain('inline')`,
+          `})`,
+        ].join('\n'),
+      })
+
+      const { statusByTitle } = await runVitest(fixtureDir)
+
+      expect(statusByTitle).toEqual({
+        'Nitro writes the inline vars to .nitro-wrangler.json': 'passed',
+      })
+      expect(fs.existsSync(mergedConfigPath)).toBe(false)
     },
   )
 

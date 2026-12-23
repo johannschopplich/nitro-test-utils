@@ -36,9 +36,8 @@ export async function startServer(): Promise<NitroTestContext> {
   let fetch: NitroFetch
 
   if (ctx.isDev) {
-    // Side-effect: wires `ctx.nitro.fetch` + the worker runner. The instance is
-    // closed automatically via the `nitro.close()` hook registered in its constructor.
-    createDevServer(ctx.nitro)
+    // Side-effect: wires `ctx.nitro.fetch` + the worker runner.
+    ctx.devServer = createDevServer(ctx.nitro)
 
     await prepare(ctx.nitro)
     // A failed build fires `dev:error` instead of `dev:reload`.
@@ -143,7 +142,14 @@ export async function stopServer(): Promise<void> {
 
   await ctx.preview?.close()
   ctx.preview = undefined
-  await ctx.nitro.close()
+  try {
+    await ctx.nitro.close()
+  } finally {
+    // A throwing `close` hook skips Nitro's own, so a dev server still starting its worker would
+    // write the merged Wrangler config after its removal.
+    await ctx.devServer?.close()
+    if (ctx.isDev) removeMergedWranglerConfig(ctx.options.rootDir)
+  }
 }
 
 function snapshotFile(filePath: string): () => void {
@@ -203,6 +209,15 @@ export function snapshotDevBuildInfo(rootDir: string = process.cwd()): () => voi
       if (envName === 'test') restore()
     } catch {}
   }
+}
+
+/**
+ * The file can hold secrets from `cloudflare.wrangler`. Nitro removes it only on close, and not when
+ * a `close` hook throws or the first worker is still starting. A running `nitro dev` writes it again
+ * for its next worker.
+ */
+export function removeMergedWranglerConfig(rootDir: string = process.cwd()): void {
+  fs.rmSync(path.resolve(rootDir, '.nitro-wrangler.json'), { force: true })
 }
 
 export function snapshotEnv(): () => void {

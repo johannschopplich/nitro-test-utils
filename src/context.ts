@@ -1,4 +1,4 @@
-import type { PreviewInstance } from 'nitro/builder'
+import type { NitroDevServer, PreviewInstance } from 'nitro/builder'
 import type { Nitro } from 'nitro/types'
 import type { NitroTestOptions } from './types'
 import * as fs from 'node:fs'
@@ -12,6 +12,7 @@ export interface NitroTestContext {
   isGlobal: boolean
   isDev: boolean
   nitro: Nitro
+  devServer?: NitroDevServer
   preview?: PreviewInstance
   /** `wrangler`'s bin script, set for production builds that run in `wrangler dev`. */
   wranglerBin?: string

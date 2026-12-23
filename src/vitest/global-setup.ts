@@ -1,6 +1,6 @@
 import type { TestProject } from 'vitest/node'
 import type { ResolvedNitroTestConfig } from '../config'
-import { snapshotDevBuildInfo } from '../server'
+import { removeMergedWranglerConfig, snapshotDevBuildInfo } from '../server'
 
 type GlobalSetupContextWithNitro = TestProject & {
   config: { nitro: ResolvedNitroTestConfig }
@@ -24,8 +24,13 @@ async function globalSetup(
 
   project.provide('nitroTestConfig', project.config.nitro)
 
-  // Restored here, since Vitest ends the worker that runs the global app without stopping it.
-  return snapshotDevBuildInfo(global.rootDir)
+  const restoreDevBuildInfo = snapshotDevBuildInfo(global.rootDir)
+
+  // Cleaned up here, since Vitest ends the worker that runs the global app without stopping it.
+  return () => {
+    restoreDevBuildInfo()
+    if (global.mode !== 'production') removeMergedWranglerConfig(global.rootDir)
+  }
 }
 
 export default globalSetup

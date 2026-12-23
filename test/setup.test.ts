@@ -2,7 +2,7 @@ import * as fs from 'node:fs'
 import * as path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { $serverFetch, setup } from '../src'
-import { createTempApp, createTempDir, packageDir, runVitest } from './utils'
+import { createTempApp, createTempDir, createWranglerEnvApp, packageDir, runVitest } from './utils'
 
 describe('setup', () => {
   it(
@@ -125,6 +125,59 @@ describe('setup', () => {
 
     expect(statusByTitle['serves the next app']).toBe('passed')
   })
+
+  it(
+    'removes .nitro-wrangler.json when a suite sends no request',
+    { timeout: 30_000 },
+    async () => {
+      const appRootDir = createWranglerEnvApp()
+      const mergedConfigPath = path.join(appRootDir, '.nitro-wrangler.json')
+      const copyPath = path.join(appRootDir, 'copy.json')
+      const fixtureDir = createTempDir({
+        'no-request.test.ts': createFixture([
+          `import * as fs from 'node:fs'`,
+          `import { injectTestContext } from ${JSON.stringify(path.join(packageDir, 'src/context.ts'))}`,
+          `describe('dev', async () => {`,
+          `  await setup({ rootDir: ${JSON.stringify(appRootDir)} })`,
+          `  it('sends no request', () => {`,
+          // Nitro's own `close` hook, registered earlier, waits until the file is written.
+          `    injectTestContext().nitro.hooks.hook('close', () => fs.copyFileSync(${JSON.stringify(mergedConfigPath)}, ${JSON.stringify(copyPath)}))`,
+          `  })`,
+          `})`,
+        ]),
+      })
+
+      const { statusByTitle } = await runVitest(fixtureDir)
+
+      expect(statusByTitle).toEqual({ 'sends no request': 'passed' })
+      expect(fs.readFileSync(copyPath, 'utf8')).toContain('inline')
+      expect(fs.existsSync(mergedConfigPath)).toBe(false)
+    },
+  )
+
+  it(
+    'removes .nitro-wrangler.json when a close hook throws in a suite that sends no request',
+    { timeout: 30_000 },
+    async () => {
+      const appRootDir = createWranglerEnvApp(
+        "hooks: { close() { throw new Error('Close failed') } }",
+      )
+      const fixtureDir = createTempDir({
+        'close.test.ts': createFixture([
+          `describe('failing close', async () => {`,
+          `  await setup({ rootDir: ${JSON.stringify(appRootDir)} })`,
+          `  it('sends no request', () => {})`,
+          `})`,
+        ]),
+      })
+
+      const { statusByTitle, stderr } = await runVitest(fixtureDir)
+
+      expect(statusByTitle).toEqual({ 'sends no request': 'passed' })
+      expect(stderr).toContain('Close failed')
+      expect(fs.existsSync(path.join(appRootDir, '.nitro-wrangler.json'))).toBe(false)
+    },
+  )
 
   it(
     'restores process.env and the dev build info once a suite ends',
