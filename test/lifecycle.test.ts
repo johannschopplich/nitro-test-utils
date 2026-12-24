@@ -7,7 +7,15 @@ import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { $serverFetch } from '../src'
 import { clearTestContext, createTestContext, injectTestContext } from '../src/context'
 import { snapshotDevBuildInfo, startServer, stopServer } from '../src/server'
-import { createTempApp, createTempDir, createWranglerEnvApp, packageDir, runVitest } from './utils'
+import globalSetup from '../src/vitest/global-setup'
+import {
+  createGlobalAppFixture,
+  createTempApp,
+  createTempDir,
+  createWranglerEnvApp,
+  packageDir,
+  runVitest,
+} from './utils'
 
 const rootDir = path.resolve(import.meta.dirname, 'production-app')
 const cloudflareRootDir = path.resolve(import.meta.dirname, 'cloudflare-app')
@@ -136,12 +144,9 @@ describe('server lifecycle', () => {
       const content = '{"dev":{"pid":99999}}'
       fs.mkdirSync(path.dirname(devBuildInfoPath), { recursive: true })
       fs.writeFileSync(devBuildInfoPath, content)
-      const fixtureDir = createTempDir({
-        'vitest.config.ts': [
-          `import { defineConfig } from ${JSON.stringify(path.join(packageDir, 'dist/config.mjs'))}`,
-          `export default defineConfig({}, { global: { rootDir: ${JSON.stringify(appRootDir)} } })`,
-        ].join('\n'),
-        'app.test.ts': [
+      const fixtureDir = createGlobalAppFixture(
+        appRootDir,
+        [
           `import { expect, it } from 'vitest'`,
           `import { $serverFetch } from ${JSON.stringify(path.join(packageDir, 'src/index.ts'))}`,
           `it('serves the global app', async () => {`,
@@ -149,12 +154,49 @@ describe('server lifecycle', () => {
           `  expect(data).toBe('ok')`,
           `})`,
         ].join('\n'),
-      })
+      )
 
       const { statusByTitle } = await runVitest(fixtureDir)
 
       expect(statusByTitle).toEqual({ 'serves the global app': 'passed' })
       expect(fs.readFileSync(devBuildInfoPath, 'utf8')).toBe(content)
+    },
+  )
+
+  it(
+    'restores nitro.dev.json and removes .nitro-wrangler.json after the worker of a global development run has exited',
+    { timeout: 30_000 },
+    async () => {
+      const appRootDir = createTempApp({ 'routes/index.ts': "export default () => 'ok'" })
+      const devBuildInfoPath = path.join(appRootDir, 'node_modules/.nitro/nitro.dev.json')
+      const mergedConfigPath = path.join(appRootDir, '.nitro-wrangler.json')
+      const stopMarkerPath = path.join(appRootDir, 'stopped')
+      const content = '{"dev":{"pid":99999}}'
+      fs.mkdirSync(path.dirname(devBuildInfoPath), { recursive: true })
+      fs.writeFileSync(devBuildInfoPath, content)
+      const fixtureDir = createGlobalAppFixture(
+        appRootDir,
+        [
+          `import * as fs from 'node:fs'`,
+          `import { it } from 'vitest'`,
+          `it('delays the exit of the worker', () => {`,
+          `  process.once('SIGTERM', () => setTimeout(() => {`,
+          `    fs.writeFileSync(${JSON.stringify(devBuildInfoPath)}, '{"envName":"test"}')`,
+          `    fs.writeFileSync(${JSON.stringify(mergedConfigPath)}, '{}')`,
+          `    fs.writeFileSync(${JSON.stringify(stopMarkerPath)}, '')`,
+          `    process.exit()`,
+          // Vitest kills a worker that has not exited 500 ms after the signal.
+          `  }, 200))`,
+          `})`,
+        ].join('\n'),
+      )
+
+      const { statusByTitle } = await runVitest(fixtureDir)
+
+      expect(statusByTitle).toEqual({ 'delays the exit of the worker': 'passed' })
+      expect(fs.existsSync(stopMarkerPath)).toBe(true)
+      expect(fs.readFileSync(devBuildInfoPath, 'utf8')).toBe(content)
+      expect(fs.existsSync(mergedConfigPath)).toBe(false)
     },
   )
 
@@ -166,12 +208,9 @@ describe('server lifecycle', () => {
       const mergedConfigPath = path.join(appRootDir, '.nitro-wrangler.json')
       // Left behind by a crashed run.
       fs.writeFileSync(mergedConfigPath, '{}')
-      const fixtureDir = createTempDir({
-        'vitest.config.ts': [
-          `import { defineConfig } from ${JSON.stringify(path.join(packageDir, 'dist/config.mjs'))}`,
-          `export default defineConfig({}, { global: { rootDir: ${JSON.stringify(appRootDir)} } })`,
-        ].join('\n'),
-        'app.test.ts': [
+      const fixtureDir = createGlobalAppFixture(
+        appRootDir,
+        [
           `import * as fs from 'node:fs'`,
           `import { expect, it } from 'vitest'`,
           `import { $serverFetch } from ${JSON.stringify(path.join(packageDir, 'src/index.ts'))}`,
@@ -180,7 +219,7 @@ describe('server lifecycle', () => {
           `  expect(fs.readFileSync(${JSON.stringify(mergedConfigPath)}, 'utf8')).toContain('inline')`,
           `})`,
         ].join('\n'),
-      })
+      )
 
       const { statusByTitle } = await runVitest(fixtureDir)
 
@@ -190,6 +229,43 @@ describe('server lifecycle', () => {
       expect(fs.existsSync(mergedConfigPath)).toBe(false)
     },
   )
+
+  it('globalSetup restores the nitro.dev.json of the latest start when Vitest closes after a restart', async () => {
+    const { project, devBuildInfoPath, closeHandlers } = createGlobalSetupProject()
+    const close = async () => {
+      for (const handler of closeHandlers) await handler()
+    }
+
+    fs.writeFileSync(devBuildInfoPath, '{"dev":{"pid":1}}')
+    await globalSetup(project)
+    await close()
+    fs.writeFileSync(devBuildInfoPath, '{"dev":{"pid":2}}')
+    await globalSetup(project)
+    fs.writeFileSync(devBuildInfoPath, '{"envName":"test"}')
+    await close()
+
+    expect(fs.readFileSync(devBuildInfoPath, 'utf8')).toBe('{"dev":{"pid":2}}')
+  })
+
+  it('globalSetup removes .nitro-wrangler.json when Vitest exits before calling onClose', async () => {
+    const { project, appRootDir } = createGlobalSetupProject()
+    const mergedConfigPath = path.join(appRootDir, '.nitro-wrangler.json')
+    const teardown = await globalSetup(project)
+    fs.writeFileSync(mergedConfigPath, '{}')
+
+    teardown!()
+
+    expect(fs.existsSync(mergedConfigPath)).toBe(false)
+  })
+
+  it('globalSetup rejects from onClose when the cleanup throws', async () => {
+    const { project, appRootDir, closeHandlers } = createGlobalSetupProject()
+    fs.mkdirSync(path.join(appRootDir, '.nitro-wrangler.json'))
+
+    await globalSetup(project)
+
+    await expect(closeHandlers[0]!()).rejects.toThrow('.nitro-wrangler.json')
+  })
 
   it('stopServer calls the close hooks of a development app', async () => {
     const appRootDir = createTempApp({ 'routes/index.ts': "export default () => 'ok'" })
@@ -410,3 +486,20 @@ describe('createTestContext', () => {
     ).rejects.toThrow('Global production mode does not support Cloudflare presets')
   })
 })
+
+function createGlobalSetupProject() {
+  const appRootDir = createTempDir({ 'node_modules/.nitro/nitro.dev.json': '{}' })
+  const closeHandlers: (() => unknown)[] = []
+  const project = {
+    config: { nitro: { global: { rootDir: appRootDir } } },
+    provide() {},
+    vitest: { onClose: (handler: () => unknown) => closeHandlers.push(handler) },
+  } as unknown as Parameters<typeof globalSetup>[0]
+
+  return {
+    project,
+    appRootDir,
+    devBuildInfoPath: path.join(appRootDir, 'node_modules/.nitro/nitro.dev.json'),
+    closeHandlers,
+  }
+}

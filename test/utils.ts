@@ -55,6 +55,16 @@ export function createWranglerEnvApp(nitroOptions = ''): string {
   })
 }
 
+export function createGlobalAppFixture(appRootDir: string, testFileContents: string): string {
+  return createTempDir({
+    'vitest.config.ts': [
+      `import { defineConfig } from ${JSON.stringify(path.join(packageDir, 'dist/config.mjs'))}`,
+      `export default defineConfig({}, { global: { rootDir: ${JSON.stringify(appRootDir)} } })`,
+    ].join('\n'),
+    'app.test.ts': testFileContents,
+  })
+}
+
 /**
  * Runs Vitest in a separate process, so a fixture's failing hook does not fail the calling suite.
  *

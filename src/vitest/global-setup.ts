@@ -26,11 +26,23 @@ async function globalSetup(
 
   const restoreDevBuildInfo = snapshotDevBuildInfo(global.rootDir)
 
-  // Cleaned up here, since Vitest ends the worker that runs the global app without stopping it.
-  return () => {
+  // Vitest ends the worker without stopping the global app.
+  const cleanUp = () => {
     restoreDevBuildInfo()
     if (global.mode !== 'production') removeMergedWranglerConfig(global.rootDir)
   }
+
+  let isClosed = false
+  // The worker can still write while the returned teardown runs, so `onClose` cleans up again.
+  project.vitest.onClose(async () => {
+    // Vitest keeps the handler when a config change restarts it, and the snapshot is outdated then.
+    if (isClosed) return
+    isClosed = true
+    cleanUp()
+  })
+
+  // Vitest can exit without calling `onClose` when a worker hangs as watch mode ends.
+  return cleanUp
 }
 
 export default globalSetup
