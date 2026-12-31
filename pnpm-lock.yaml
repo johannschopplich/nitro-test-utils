@@ -214,8 +214,8 @@ catalogs:
       specifier: ^0.5.6
       version: 0.5.6
     nitro:
-      specifier: ^3.0.26122300
-      version: 3.0.26122300
+      specifier: ^3.0.26123000
+      version: 3.0.26123000
     ofetch:
       specifier: ^2.0.0-alpha.3
       version: 2.0.0-alpha.3
@@ -281,7 +281,7 @@ importers:
         version: 3.2.0
       nitro:
         specifier: 'catalog:'
-        version: 3.0.26122300
+        version: 3.0.26123000
       oxfmt:
         specifier: 'catalog:'
         version: 0.84.0
@@ -308,7 +308,7 @@ importers:
     devDependencies:
       nitro:
         specifier: 'catalog:'
-        version: 3.0.26122300
+        version: 3.0.26123000
       nitro-test-utils:
         specifier: workspace:*
         version: link:../..
@@ -323,7 +323,7 @@ importers:
         version: 5.20261217.1
       nitro:
         specifier: 'catalog:'
-        version: 3.0.26122300
+        version: 3.0.26123000
       typescript:
         specifier: 'catalog:'
         version: 6.0.3
@@ -335,7 +335,7 @@ importers:
     devDependencies:
       nitro:
         specifier: 'catalog:'
-        version: 3.0.26122300
+        version: 3.0.26123000
       nitro-test-utils:
         specifier: workspace:*
         version: link:../..
@@ -347,7 +347,7 @@ importers:
     devDependencies:
       nitro:
         specifier: 'catalog:'
-        version: 3.0.26122300
+        version: 3.0.26123000
       typescript:
         specifier: 'catalog:'
         version: 6.0.3
@@ -2502,8 +2502,8 @@ packages:
     resolution: {integrity: sha512-kKHJhxwpR/Okycz4HhQKKlhWe4ASEfPgkSWNmKFHd7+ezuQlxkA5cM3+XkBPvm1gmHen3w53qsYAv+8GwRrBlg==}
     engines: {node: '>=18'}
 
-  nitro@3.0.26122300:
-    resolution: {integrity: sha512-VSoemesx9g+tH+/HjroMywLaBc8XEBoQf3GKKf4r/ihlxM2OfBnIhVXl9Yj3LpTj2qvgufd3DLDB/OOEJ2oavQ==}
+  nitro@3.0.26123000:
+    resolution: {integrity: sha512-1Y83TpkCleMoT+ol9HLqJizjnjcdW6Ppa9ijjEOzle/hN2SRrbM6fT/fOiFKur5RbDbj47N4EqHKBUyyRLP7Wg==}
     engines: {node: '>=22.22.0'}
     hasBin: true
 
@@ -5095,7 +5095,7 @@ snapshots:
 
   natural-orderby@5.0.0: {}
 
-  nitro@3.0.26122300:
+  nitro@3.0.26123000:
     dependencies:
       crossws: 0.4.17(srvx@1.0.11)
       env-runner: 0.3.15
