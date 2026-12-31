@@ -50,7 +50,7 @@
     "prepare": "pnpm run build"
   },
   "peerDependencies": {
-    "nitro": "*",
+    "nitro": "^3.0.26122300",
     "vitest": "^4 || ^5"
   },
   "dependencies": {

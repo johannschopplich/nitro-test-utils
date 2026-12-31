@@ -2,11 +2,11 @@
 
 ## From v3 to v4
 
-v4 builds on the testing primitives of Nitro 3.0.261029-rc. Requests go through Nitro's own `serverFetch`, and production mode tests your preset's build, so `cloudflare-module` works in production too.
+v4 builds on Nitro's own testing primitives. Requests go through `serverFetch` from `nitro`, and production mode tests your preset's build, so `cloudflare-module` works in production too.
 
 ### Update Nitro, Vitest, and Node.js
 
-v4 requires Nitro 3.0.261029-rc or later, Vitest v4 or v5, and Node.js 24 or later.
+v4 requires Nitro 3.0.26122300 or later, Vitest v4 or v5, and Node.js 24 or later.
 
 ### Import From the Package Root
 
@@ -169,4 +169,4 @@ If you are upgrading from an earlier version of `nitro-test-utils` that targeted
 - **Peer dependency**: `nitropack` replaced by `nitro` (v3).
 - **Renamed types**: `TestOptions` → `NitroTestOptions`, `TestContext` → `NitroTestContext`, `TestFetchResponse` → `NitroFetchResponse`.
 
-For Nitro v3 API changes, see the [official Nitro v3 migration guide](https://nitro.build/guide/migration).
+For Nitro v3 API changes, see the [official Nitro v3 migration guide](https://nitro.build/docs/migration).
